@@ -5,7 +5,7 @@
 // 固件收到一行就把它画出来，自身不含任何切换逻辑。协议见 PROTOCOL.md。
 //
 //   pct  页：{"ic":"claude","k":"pct","l1":"5h","p1":94,"s1":"15:47","l2":"1w","p2":38,"s2":"06-25 14:30"}
-//          （ic 还可为 "codex" / "kimi"）
+//          （ic 还可为 "codex" / "kimi" / "agy" / "agy-g" / "agy-c"）
 //   money页：{"ic":"sub2api","k":"money","l1":"Balance","v1":"$880"}（ic 还可为 "newapi"）
 
 #include <Arduino.h>
@@ -82,7 +82,7 @@ static const int ActIdle_ = 0, ActBusy_ = 1, ActAttention_ = 2;
 
 // 一帧 = 一整屏。kind 决定怎么渲染。
 struct Frame {
-  char ic[10] = "";     // pct: "claude"/"codex"/"kimi"；money: "sub2api"/"newapi"
+  char ic[10] = "";     // pct: "claude"/"codex"/"kimi"/"agy" 系列；money: "sub2api"/"newapi"
   char k[8]   = "pct";  // "pct" | "money"
   char l1[14] = "";     // 第 1 行标签
   char l2[14] = "";     // 第 2 行标签
@@ -253,10 +253,21 @@ void drawActivity(int a) {
 // pct 帧：左侧 provider 图标 + 两行百分比。
 void drawPctFrame(const Frame &f, bool stale) {
   u8g2.clearBuffer();
-  const unsigned char *icon = ICON_CLAUDE;
-  if (strcmp(f.ic, "codex") == 0) icon = ICON_CODEX;
-  else if (strcmp(f.ic, "kimi") == 0) icon = ICON_KIMI;
-  u8g2.drawXBMP(0, (32 - ICON_H) / 2, ICON_W, ICON_H, icon);
+  const bool gemini = strcmp(f.ic, "agy-g") == 0;
+  const bool claudeGPT = strcmp(f.ic, "agy-c") == 0;
+  if (gemini || claudeGPT || strcmp(f.ic, "agy") == 0) {
+    u8g2.setFont(u8g2_font_6x10_tf);
+    u8g2.drawStr(6, gemini || claudeGPT ? 14 : 19, "AG");
+    if (gemini || claudeGPT) {
+      u8g2.setFont(u8g2_font_5x7_tr);
+      u8g2.drawStr(4, 24, gemini ? "Gem" : "C/G");
+    }
+  } else {
+    const unsigned char *icon = ICON_CLAUDE;
+    if (strcmp(f.ic, "codex") == 0) icon = ICON_CODEX;
+    else if (strcmp(f.ic, "kimi") == 0) icon = ICON_KIMI;
+    u8g2.drawXBMP(0, (32 - ICON_H) / 2, ICON_W, ICON_H, icon);
+  }
 
   const int xL = ICON_W + 2;
   const int xR = 124;

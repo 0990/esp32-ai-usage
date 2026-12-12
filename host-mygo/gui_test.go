@@ -38,6 +38,23 @@ func TestNativeSettingsAreDraftUntilSave(t *testing.T) {
 	}
 }
 
+func TestNativeAntigravityCanBeDeselectedFromAll(t *testing.T) {
+	cfg := defaultConfig()
+	cfg.Provider = "all"
+	g := newGUI(cfg, filepath.Join(t.TempDir(), "config.json"), true)
+	tt := ui.NewTester(g.view, 820, 900)
+	click(t, tt, "antigravity")
+	click(t, tt, "保存")
+	if loaded := loadConfig(g.engine.cfgPath); loaded.Provider != "codex,claude,reclaude,kimi" {
+		t.Fatalf("unexpected selection after deselecting Antigravity: %s", loaded.Provider)
+	}
+	click(t, tt, "antigravity")
+	click(t, tt, "保存")
+	if loaded := loadConfig(g.engine.cfgPath); loaded.Provider != "all" {
+		t.Fatalf("unexpected selection after selecting Antigravity: %s", loaded.Provider)
+	}
+}
+
 func TestNativeCustomObjectDraftAndValidation(t *testing.T) {
 	g := testGUI(t)
 	tt := ui.NewTester(g.view, 820, 900)

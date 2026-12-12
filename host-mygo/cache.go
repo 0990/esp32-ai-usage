@@ -14,6 +14,8 @@ import (
 type dataCache struct {
 	Claude, Reclaude, Codex, Kimi         Provider
 	ClaudeAt, ReclaudeAt, CodexAt, KimiAt time.Time
+	Antigravity                           []antigravityGroup `json:",omitempty"`
+	AntigravityAt                         time.Time          `json:",omitzero"`
 	Custom                                map[string]customResult
 }
 
@@ -39,6 +41,7 @@ func (e *Engine) loadCache() {
 	e.reclaude, e.reclaudeAt = c.Reclaude, c.ReclaudeAt
 	e.codex, e.codexAt = c.Codex, c.CodexAt
 	e.kimi, e.kimiAt = c.Kimi, c.KimiAt
+	e.antigravity, e.antigravityAt = c.Antigravity, c.AntigravityAt
 	e.custom = c.Custom
 	hasCustom := false
 	for _, r := range c.Custom {
@@ -46,7 +49,7 @@ func (e *Engine) loadCache() {
 			hasCustom = true
 		}
 	}
-	if c.Claude.OK || c.Reclaude.OK || c.Codex.OK || c.Kimi.OK || hasCustom {
+	if c.Claude.OK || c.Reclaude.OK || c.Codex.OK || c.Kimi.OK || len(c.Antigravity) > 0 || hasCustom {
 		e.started = true
 		e.log(LogInfo, "cache", "已载入上次数据，先显示旧值（超期自动标 old）")
 	}
@@ -61,6 +64,7 @@ func (e *Engine) saveCache() {
 		Reclaude: e.reclaude, ReclaudeAt: e.reclaudeAt,
 		Codex: e.codex, CodexAt: e.codexAt,
 		Kimi: e.kimi, KimiAt: e.kimiAt,
+		Antigravity: e.antigravity, AntigravityAt: e.antigravityAt,
 		Custom: map[string]customResult{},
 	}
 	for _, obj := range cfg.CustomObjects {

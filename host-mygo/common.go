@@ -14,6 +14,13 @@ type Window struct {
 	Reset string `json:"reset"`
 }
 
+func (w Window) summary() string {
+	if w.Left < 0 {
+		return "--"
+	}
+	return fmt.Sprintf("剩 %d%% (复位 %s)", w.Left, w.Reset)
+}
+
 type Provider struct {
 	H5 Window `json:"h5"`
 	Wk Window `json:"wk"`

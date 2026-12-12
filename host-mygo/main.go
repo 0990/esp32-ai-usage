@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -64,7 +65,7 @@ func defaultConfigPath() string {
 }
 
 // providerOrder 是监控对象的固定顺序（界面勾选框与存储串都按此序）。
-var providerOrder = []string{"codex", "claude", "reclaude", "kimi"}
+var providerOrder = []string{"codex", "claude", "reclaude", "kimi", "antigravity"}
 
 // parseProviders 把配置值解析成监控对象集合：支持逗号分隔多选（如 "codex,reclaude,kimi"）；
 // "all"/"both" 等同全选；"none" 不选内置对象；空或全部非法时回退默认 {codex}。
@@ -73,14 +74,14 @@ func parseProviders(s string) map[string]bool {
 	if strings.TrimSpace(s) == "none" {
 		return set
 	}
-	for _, tok := range strings.Split(s, ",") {
-		switch strings.ToLower(strings.TrimSpace(tok)) {
-		case "all", "both":
+	for tok := range strings.SplitSeq(s, ",") {
+		name := strings.ToLower(strings.TrimSpace(tok))
+		if name == "all" || name == "both" {
 			for _, p := range providerOrder {
 				set[p] = true
 			}
-		case "codex", "claude", "reclaude", "kimi":
-			set[strings.ToLower(strings.TrimSpace(tok))] = true
+		} else if slices.Contains(providerOrder, name) {
+			set[name] = true
 		}
 	}
 	if len(set) == 0 {
@@ -91,9 +92,6 @@ func parseProviders(s string) map[string]bool {
 
 // joinProviders 把集合转成规范存储串：全选归一成 "all"，否则按 providerOrder 逗号连接。
 func joinProviders(set map[string]bool) string {
-	if len(set) == len(providerOrder) {
-		return "all"
-	}
 	var out []string
 	for _, p := range providerOrder {
 		if set[p] {
@@ -102,6 +100,9 @@ func joinProviders(set map[string]bool) string {
 	}
 	if len(out) == 0 {
 		return "none"
+	}
+	if len(out) == len(providerOrder) {
+		return "all"
 	}
 	return strings.Join(out, ",")
 }

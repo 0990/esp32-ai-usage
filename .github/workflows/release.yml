@@ -1,7 +1,6 @@
 # 推送 tag 时构建 Windows exe，自动发布 Release 并标记为 Latest。
 #
-# Fyne 版需要 CGO + C 编译器（windows-latest 自带 MinGW-w64 gcc），
-# MyGo 版使用纯 Go 构建。两版分别使用各自的 Go 工具链，只产出 Windows amd64。
+# MyGo 使用纯 Go 构建，只产出 Windows amd64。
 name: Build Windows Release
 
 on:
@@ -18,37 +17,22 @@ jobs:
     runs-on: windows-latest
     defaults:
       run:
-        working-directory: host # Go module 在 host/ 下
+        working-directory: host-mygo
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.25"
-          cache-dependency-path: host/go.sum
-
-      - name: Verify gcc (Fyne 需要 CGO)
-        run: gcc --version
-
-      - name: Build exe (-s -w -H=windowsgui)
-        env:
-          CGO_ENABLED: 1
-        run: go build -ldflags "-s -w -H=windowsgui" -o "bin/esp32-ai-usage-${{ github.ref_name }}.exe" .
-
-      - name: Set up Go for MyGo
-        uses: actions/setup-go@v5
-        with:
           go-version-file: host-mygo/go.mod
           cache-dependency-path: host-mygo/go.sum
 
       - name: Build MyGo exe (-s -w -H=windowsgui)
-        working-directory: host-mygo
         env:
           CGO_ENABLED: 0
         run: go build -trimpath -ldflags "-s -w -H=windowsgui" -o "bin/esp32-ai-usage-mygo-${{ github.ref_name }}.exe" .
 
-      - name: Publish latest release and attach exes
+      - name: Publish latest release and attach exe
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
@@ -58,6 +42,4 @@ jobs:
           make_latest: "true"
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: |
-            host/bin/esp32-ai-usage-${{ github.ref_name }}.exe
-            host-mygo/bin/esp32-ai-usage-mygo-${{ github.ref_name }}.exe
+          files: host-mygo/bin/esp32-ai-usage-mygo-${{ github.ref_name }}.exe

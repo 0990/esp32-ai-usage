@@ -78,6 +78,8 @@ type Engine struct {
 	dataMu                                sync.Mutex
 	claude, reclaude, codex, kimi         Provider
 	claudeAt, reclaudeAt, codexAt, kimiAt time.Time
+	antigravity                           []antigravityGroup
+	antigravityAt                         time.Time
 	custom                                map[string]customResult
 	started                               bool
 	pageIdx                               int
@@ -605,6 +607,22 @@ func (e *Engine) fetchOnce(ctx context.Context, client *http.Client, cfg Config)
 			success = true
 		}
 	}
+	if cfg.wants("antigravity") {
+		if groups, err := fetchAntigravity(ctx); err != nil {
+			if ctx.Err() == nil {
+				e.log(LogError, "antigravity", "%v", err)
+			}
+		} else {
+			e.dataMu.Lock()
+			e.antigravity, e.antigravityAt = groups, time.Now()
+			e.dataMu.Unlock()
+			for _, group := range groups {
+				e.log(LogInfo, "antigravity", "%s：5h %s / 周 %s",
+					group.displayName(), group.Quota.H5.summary(), group.Quota.Wk.summary())
+			}
+			success = true
+		}
+	}
 
 	e.dataMu.Lock()
 	e.started = true
@@ -720,6 +738,18 @@ func (e *Engine) buildFrames() []Frame {
 		f := pctFrame("kimi", e.kimi, stale(e.kimiAt))
 		f.Source = "kimi"
 		frames = append(frames, f)
+	}
+	if cfg.wants("antigravity") {
+		if len(e.antigravity) == 0 {
+			f := pctFrame("agy", failedProvider(), false)
+			f.Source = "Antigravity"
+			frames = append(frames, f)
+		}
+		for _, group := range e.antigravity {
+			f := pctFrame(group.Icon, group.Quota, stale(e.antigravityAt))
+			f.Source = group.displayName()
+			frames = append(frames, f)
+		}
 	}
 	for _, obj := range cfg.CustomObjects {
 		if !obj.Enabled {

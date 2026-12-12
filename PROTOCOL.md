@@ -48,14 +48,14 @@ host 每发一行显示 JSON 就是「一整屏」(Frame)，固件收到就照�
 
 | `k` | 含义 | 用途 |
 |-----|------|------|
-| `"pct"`   | 百分比页 | Claude / Codex / Kimi 官方订阅的 5 小时 + 1 周剩余额度 |
+| `"pct"`   | 百分比页 | Claude / ReClaude / Codex / Kimi / Antigravity 的 5 小时和 1 周剩余额度 |
 | `"money"` | 金额页   | sub2api / newapi 的余额 |
 
 通用字段：
 
 | 字段 | 类型 | 默认 | 说明 |
 |------|------|------|------|
-| `ic` | string | — | 图标。`pct` 页：`"claude"` / `"codex"` / `"kimi"`（内置位图）；`money` 页：`"sub2api"` / `"newapi"`（24×24 内置位图） |
+| `ic` | string | — | `pct` 页使用 `"claude"`、`"codex"`、`"kimi"` 位图，或 Antigravity 的 `"agy-g"`（Gemini）、`"agy-c"`（Claude/GPT）、`"agy"`（通用）标记。`money` 页使用 `"sub2api"` 或 `"newapi"` 位图 |
 | `k`  | string | `"pct"` | 页型，见上表 |
 | `l1` | string | — | 第 1 行标签（最长 ~13 字符） |
 | `l2` | string | — | 第 2 行标签 |
@@ -67,8 +67,8 @@ host 每发一行显示 JSON 就是「一整屏」(Frame)，固件收到就照�
 
 host 往 Claude Code（`~/.claude/settings.json`）和 Codex CLI（`~/.codex/hooks.json`）安装 hook，
 两家 CLI 在「提交提示 / 回合结束 / 工具调用 / 等待授权 / 会话开始结束」时把事件 POST 到 host 的
-本地端口 `127.0.0.1:52736`（`host/activity.go`）。host 按会话记录状态、按 provider 取最高优先级
-（需要你 > 工作中 > 空闲），再随每一帧下发。`claude` 与 `reclaude` 页共用 Claude Code 的状态；`kimi` 页恒为 `0`。
+本地端口 `127.0.0.1:42736`（`host-mygo/activity.go`）。host 按会话记录状态、按 provider 取最高优先级
+（需要你 > 工作中 > 空闲），再随每一帧下发。`claude` 与 `reclaude` 页共用 Claude Code 的状态。`kimi` 和 `antigravity` 页的状态为 `0`。
 
 ```json
 {"ic":"codex","k":"pct","l1":"5h","p1":94,"s1":"15:47","l2":"1w","p2":38,"s2":"06-25 14:30","a":1}
@@ -141,7 +141,7 @@ host 不再下发已用金额，`l2` 为空，`v2` 省略。固件右侧显示�
 
 ## 5. host 如何驱动显示
 
-固件没有「监控对象 / 翻页」概念；这些都在 host 侧实现（见 `host/engine.go` 的 `displayLoop`）：
+监控对象与翻页由电脑端的 `displayLoop` 管理，见 `host-mygo/engine.go`。
 
 | host 的「监控对象」 | host 轮播的页序列 |
 |----|----|
@@ -150,7 +150,8 @@ host 不再下发已用金额，`l2` 为空，`v2` 省略。固件右侧显示�
 | `codex`（官方） | 只发 Codex `pct` 页 |
 | 启用的自定义对象 | 每个对象发一页 `money` |
 | `kimi` | 只发 Kimi `pct` 页 |
-| `all`（官方 codex） | Claude `pct` → ReClaude `pct` → Codex `pct` → Kimi `pct`，每 ~4s 翻一页 |
+| `antigravity` | 每个可用模型组发一页 `pct` |
+| `all` | Claude → ReClaude → Codex → Kimi → Antigravity 各模型组，每 ~4s 翻一页 |
 | `all` + 自定义对象 | 内置 `pct` 页后追加启用对象的 `money` 页，每 ~4s 翻一页 |
 
 host 每 ~4 秒发当前页；取到新数据时也会立刻重发当前页。固件只是被动跟随。
