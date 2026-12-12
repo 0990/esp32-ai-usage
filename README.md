@@ -3,7 +3,7 @@
 一个立在桌面上的claude模型小硬件：**实时显示 Codex / Claude / ReClaude / Kimi / Antigravity / 中转站还剩多少额度**。
 写代码前瞄一眼，就知道这个 5 小时窗口还能不能放开用、余额还剩几块钱。
 ## 它这样工作
-Codex / Claude / ReClaude / Kimi / Antigravity 订阅：显示 5 小时和 1 周窗口的剩余百分比与重置时间。Antigravity 按模型组轮播。
+Codex / Claude / ReClaude / Kimi / Antigravity 订阅显示 5 小时和 1 周窗口的剩余百分比与重置时间。Antigravity 页显示 Gemini 额度。
 
 ![百分比页](docs/images/eu_claude.JPEG)
 

@@ -5,44 +5,64 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 )
 
-func TestAntigravityBuildsFramesFromCachedModelGroups(t *testing.T) {
+func TestAntigravityParsesOnlyGeminiQuota(t *testing.T) {
 	raw := []byte(`{"status":"SUCCESS","command":{"data":{"groups":[
 		{"name":"Gemini Models","buckets":[
-			{"id":"gemini-weekly","window":"weekly","remaining_fraction":0.1495,"reset_time":"2026-12-14T03:33:02Z"},
-			{"id":"gemini-5h","window":"5h","remaining_fraction":1}]},
+			{"id":"gemini-weekly","window":"weekly","remaining_fraction":0,"reset_time":"2026-12-14T03:33:02Z"},
+			{"id":"gemini-5h","window":"5h"}]},
 		{"name":"Claude and GPT models","buckets":[
-			{"id":"3p-weekly","window":"weekly","remaining_fraction":0},
-			{"id":"3p-5h","window":"5h"}]}
+			{"id":"3p-weekly","window":"weekly","remaining_fraction":0.9},
+			{"id":"3p-5h","window":"5h","remaining_fraction":1}]}
 	]}}}`)
-	groups, err := parseAntigravityUsage(raw)
+	quota, err := parseAntigravityUsage(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !quota.OK || quota.H5.Left != -1 || quota.Wk.Left != 0 ||
+		quota.Wk.Reset != fmtReset("2026-12-14T03:33:02Z", "wk") {
+		t.Fatalf("incorrect Gemini quota: %+v", quota)
+	}
+}
+
+func TestAntigravityLoadsOnlyGeminiFromLegacyCache(t *testing.T) {
 	cfg := defaultConfig()
 	cfg.Provider = "antigravity"
 	path := filepath.Join(t.TempDir(), "config.json")
-	e := NewEngine(cfg, path)
-	e.antigravity = groups
-	e.antigravityAt = time.Now().Add(-time.Hour)
-	e.saveCache()
-
-	restarted := NewEngine(cfg, path)
-	restarted.loadCache()
-	frames := restarted.buildFrames()
-	if len(frames) != 2 {
-		t.Fatalf("expected two model group frames, got %+v", frames)
+	raw := []byte(`{
+		"Antigravity": [
+			{"Name":"Claude and GPT models","Icon":"agy-c","Quota":{"h5":{"left":37},"wk":{"left":82},"ok":true}},
+			{"Name":"Gemini Models","Icon":"agy-g","Quota":{"h5":{"left":100},"wk":{"left":15,"reset":"12-14 11:33"},"ok":true}}
+		],
+		"AntigravityAt": "2000-01-01T00:00:00Z"
+	}`)
+	if err := os.WriteFile(cachePath(path), raw, 0o600); err != nil {
+		t.Fatal(err)
 	}
-	gemini, claudeGPT := frames[0], frames[1]
+	e := NewEngine(cfg, path)
+	e.loadCache()
+	frames := e.buildFrames()
+	if len(frames) != 1 {
+		t.Fatalf("expected exactly one Gemini frame, got %+v", frames)
+	}
+	gemini := frames[0]
 	if gemini.Source != "Antigravity · Gemini" || gemini.Icon != "agy-g" || !gemini.Old ||
-		gemini.P1 != 100 || gemini.P2 != 15 || gemini.S2 != fmtReset("2026-12-14T03:33:02Z", "wk") {
+		gemini.P1 != 100 || gemini.P2 != 15 || gemini.S2 != "12-14 11:33" {
 		t.Fatalf("incorrect Gemini frame: %+v", gemini)
 	}
-	if claudeGPT.Source != "Antigravity · Claude/GPT" || claudeGPT.Icon != "agy-c" ||
-		claudeGPT.P1 != -1 || claudeGPT.P2 != 0 || claudeGPT.S1 != "--" {
-		t.Fatalf("incorrect Claude/GPT frame: %+v", claudeGPT)
+
+	e.saveCache()
+	raw, err := os.ReadFile(cachePath(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved dataCache
+	if err := json.Unmarshal(raw, &saved); err != nil {
+		t.Fatal(err)
+	}
+	if len(saved.Antigravity) != 1 || saved.Antigravity[0].Icon != "agy-g" || saved.Antigravity[0].Quota.Wk.Left != 15 {
+		t.Fatalf("expected only Gemini in the saved cache, got %+v", saved.Antigravity)
 	}
 }
 
@@ -59,18 +79,17 @@ func TestAntigravityLive(t *testing.T) {
 		t.Fatal("Antigravity quota query failed")
 	}
 	frames := e.buildFrames()
-	if len(frames) == 0 {
-		t.Fatal("no frames for Antigravity")
+	if len(frames) != 1 || frames[0].Source != "Antigravity · Gemini" {
+		t.Fatalf("expected exactly one Gemini frame, got %+v", frames)
 	}
-	for i, want := range frames {
-		e.renderCurrent(i != 0)
-		var sent Frame
-		if err := json.Unmarshal(<-e.writeCh, &sent); err != nil {
-			t.Fatal(err)
-		}
-		if sent.Kind != "pct" || sent.Icon != want.Icon || sent.P1 != want.P1 || sent.P2 != want.P2 ||
-			(sent.P1 < 0 && sent.P2 < 0) {
-			t.Fatalf("invalid serial frame: %+v", sent)
-		}
+	want := frames[0]
+	e.renderCurrent(false)
+	var sent Frame
+	if err := json.Unmarshal(<-e.writeCh, &sent); err != nil {
+		t.Fatal(err)
+	}
+	if sent.Kind != "pct" || sent.Icon != "agy-g" || sent.P1 != want.P1 || sent.P2 != want.P2 ||
+		(sent.P1 < 0 && sent.P2 < 0) {
+		t.Fatalf("invalid Gemini serial frame: %+v", sent)
 	}
 }

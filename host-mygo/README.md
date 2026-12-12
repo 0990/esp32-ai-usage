@@ -37,7 +37,7 @@ go build -trimpath -ldflags '-s -w -H=windowsgui' -o bin/esp32-ai-usage-mygo.exe
 ## 已实现的对应功能
 
 - Codex、Claude、ReClaude、Kimi 和 Antigravity 可多选，按间隔轮播，支持失败重试和本地缓存。
-- Antigravity 使用已登录的 `agy` 1.5.22+ 执行 `agy usage --json`。Gemini 和 Claude/GPT 模型组分别显示 5 小时和 1 周的剩余百分比及重置时间。[Antigravity CLI 额度说明](https://antigravity.google/docs/cli/commands/usage/)
+- Antigravity 使用已登录的 `agy` 1.5.22+ 执行 `agy usage --json`，显示 Gemini 模型组 5 小时和 1 周的剩余百分比及重置时间。[Antigravity CLI 额度说明](https://antigravity.google/docs/cli/commands/usage/)
 - 自定义 sub2api / newapi 余额监控：新增、编辑、删除、多选、名称与输入校验。编辑保存前均为草稿。
 - USB 串口自动发现、断线重连、OLED 亮度、JSON 测试命令。
 - 五款可切换悬浮窗：雾白卡片、曜石仪表、极简窄条、横向一行、竖向四行；**默认横向一行，136×24**。竖向四行为 **44×88**。
@@ -65,7 +65,7 @@ go vet ./...
 
 Windows 桌面环境可设置 `$env:ESP32_NATIVE_UI_TESTS = '1'` 后运行 `go test -count=1 ./...`，额外验证普通关窗隐藏、托盘退出结束进程，以及退出时保留悬浮窗设置。测试使用独立子进程和临时配置，不连接真实串口或查询账号额度。
 
-设置 `$env:ESP32_ANTIGRAVITY_LIVE_TEST = '1'` 后运行 `go test -count=1 -v -run TestAntigravityLive`，可用本机已登录的 Antigravity CLI 验证额度采集与轮播数据。
+设置 `$env:ESP32_ANTIGRAVITY_LIVE_TEST = '1'` 后运行 `go test -count=1 -v -run TestAntigravityLive`，可用本机已登录的 Antigravity CLI 验证 Gemini 额度和串口帧。
 
 `--preview` 不启动网络查询、串口、凭据监听，也不安装钩子或修改自启；使用指定配置，可在其中设置 `"desktop_overlay": true` 显示固定的示例额度。普通设置和样式调整只保存到传入的预览配置。预览悬浮窗会显示在任务切换器中，便于独立检查；正常运行使用不抢焦点的工具窗。预览仍使用自己的单实例通道，应先退出正在运行的 MyGo 版。
 

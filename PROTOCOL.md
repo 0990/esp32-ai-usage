@@ -55,7 +55,7 @@ host 每发一行显示 JSON 就是「一整屏」(Frame)，固件收到就照�
 
 | 字段 | 类型 | 默认 | 说明 |
 |------|------|------|------|
-| `ic` | string | — | `pct` 页使用 `"claude"`、`"codex"`、`"kimi"` 位图，或 Antigravity 的 `"agy-g"`（Gemini）、`"agy-c"`（Claude/GPT）、`"agy"`（通用）标记。`money` 页使用 `"sub2api"` 或 `"newapi"` 位图 |
+| `ic` | string | — | `pct` 页使用 `"claude"`、`"codex"`、`"kimi"` 位图，或 Antigravity 位图。`"agy-g"` 和 `"agy"` 只显示 Antigravity 图标，`"agy-c"` 额外在图标下显示 `C/G`。`money` 页使用 `"sub2api"` 或 `"newapi"` 位图 |
 | `k`  | string | `"pct"` | 页型，见上表 |
 | `l1` | string | — | 第 1 行标签（最长 ~13 字符） |
 | `l2` | string | — | 第 2 行标签 |
@@ -150,8 +150,8 @@ host 不再下发已用金额，`l2` 为空，`v2` 省略。固件右侧显示�
 | `codex`（官方） | 只发 Codex `pct` 页 |
 | 启用的自定义对象 | 每个对象发一页 `money` |
 | `kimi` | 只发 Kimi `pct` 页 |
-| `antigravity` | 每个可用模型组发一页 `pct` |
-| `all` | Claude → ReClaude → Codex → Kimi → Antigravity 各模型组，每 ~4s 翻一页 |
+| `antigravity` | 发一页 Gemini `pct`，图标为 `"agy-g"` |
+| `all` | Claude → ReClaude → Codex → Kimi → Antigravity Gemini，每 ~4s 翻一页 |
 | `all` + 自定义对象 | 内置 `pct` 页后追加启用对象的 `money` 页，每 ~4s 翻一页 |
 
 host 每 ~4 秒发当前页；取到新数据时也会立刻重发当前页。固件只是被动跟随。

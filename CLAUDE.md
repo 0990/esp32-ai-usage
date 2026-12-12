@@ -35,7 +35,7 @@ host-mygo/                # Go 程序（MyGo 原生 GUI，module: github.com/loc
   codexrelay.go           # 自定义对象余额：sub2api(/usage) / newapi(billing) 取数，类型必须手动指定
   custom.go               # CustomObject 配置、输入验证、接口根地址补 /v1、按对象和凭据隔离缓存
   claude.go               # loadClaudeToken + fetchClaude（OAuth 百分比额度）
-  antigravity.go          # agy usage --json 查询模型组的 5 小时和周额度
+  antigravity.go          # agy usage --json 查询 Gemini 的 5 小时和周额度
   serialport.go           # desiredPort 选目标串口（Espressif VID 0x303A 优先，唯一 USB 串口兜底；COM1 类主板口不兜底）+ openSerial
   util.go                 # parseProxy / logErr / truncate（logErr/truncate 仍被 codex.go/claude.go 用）
   icon.png                # 窗口 / 托盘图标（gui.go 用 //go:embed 嵌入）
@@ -111,7 +111,7 @@ pio device monitor                    # 看串口日志
 - 数值格式可能因环境而异：`fetchClaude`/`fetchCodex` 的 `debug` 参数现固定传 `false`（旧 `--debug` 已随 CLI 移除）；
   排错看界面「活动日志」里的 `HTTP 4xx` 等错误，或临时把 `engine.go:fetchOnce` 里的 `false` 改成 `true` 打原始响应。
   `fetchCodex`/`fetchClaude` 均返回 `(Provider, error)`；某边失败时该 provider `ok:false`，不影响另一边。
-- **Antigravity** 使用 `agy usage --json`。按 `window` 识别 5 小时和周窗口，用 `remaining_fraction` 换算剩余百分比。模型组列表存入本地缓存，每组轮播一页。[Antigravity CLI 额度说明](https://antigravity.google/docs/cli/commands/usage/)
+- **Antigravity** 使用 `agy usage --json`，只取 `gemini-` 前缀的额度。按 `window` 识别 5 小时和周窗口，用 `remaining_fraction` 换算剩余百分比。[Antigravity CLI 额度说明](https://antigravity.google/docs/cli/commands/usage/)
 
 ## 约定与注意
 
